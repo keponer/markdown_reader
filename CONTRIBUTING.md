@@ -5,7 +5,7 @@ focused and security-conscious (see [SECURITY.md](./SECURITY.md)).
 
 ## Development setup
 
-Requires Node ≥ 20 (Node 22 is what CI and Docker use).
+Requires Node ≥ 20 (Node 24 LTS is what CI and Docker use).
 
 ```bash
 cd backend/functions
