@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",
-    "civkit": "^0.6.5-047c0d8",
+    "civkit": "^0.6.5-326469b",
     "express": "^5.3.0",
     "jsdom": "^31.2.0",
     "lodash": "^4.17.21",
