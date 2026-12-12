@@ -1,7 +1,11 @@
 import { Also, AutoCastable, Prop, AutoCastableMetaClass, Constructor } from 'civkit'; // Adjust the import based on where your decorators are defined
 import type { Request, Response } from 'express';
-import type { CookieParam } from 'puppeteer';
-import { parseString as parseSetCookieString } from 'set-cookie-parser';
+import type { CookieParam } from 'puppeteer' with { "resolution-mode": "require" };
+// Value import via require for the same TS7 ESM-types reason as in
+// services/puppeteer.ts; set-cookie-parser@4 ships a CJS build.
+const { parseString: parseSetCookieString } = require('set-cookie-parser') as {
+    parseString: (setCookie: string, options?: { decodeValues?: boolean }) => any;
+};
 
 
 @Also({

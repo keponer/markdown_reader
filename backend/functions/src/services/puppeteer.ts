@@ -4,13 +4,16 @@ import { container, singleton } from 'tsyringe';
 import { AsyncService, Defer, marshalErrorLike, AssertionFailureError, delay, maxConcurrency } from 'civkit';
 import { Logger } from '../shared/index';
 
-import type { Browser, CookieParam, Page } from 'puppeteer';
+import type { Browser, CookieParam, Page } from 'puppeteer' with { "resolution-mode": "require" };
 import puppeteer from 'puppeteer-extra';
 
 import puppeteerBlockResources from 'puppeteer-extra-plugin-block-resources';
 import puppeteerPageProxy from 'puppeteer-extra-plugin-page-proxy';
 import { SecurityCompromiseError, ServiceCrashedError } from '../shared/errors';
-import { TimeoutError } from 'puppeteer';
+// Value import via require: puppeteer@26's types are ESM-format, which
+// TS7 rejects for require() emit from this CommonJS module; the CJS
+// entry point exports TimeoutError at runtime.
+const { TimeoutError } = require('puppeteer');
 import tldExtract from 'tld-extract';
 import { allowPrivateUrls, isBlockedHostname, redactUrlCredentials } from '../utils/security';
 

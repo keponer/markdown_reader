@@ -80,7 +80,9 @@ function rateLimited(req: express.Request): boolean {
 const maxConcurrent = Number(process.env.MAX_CONCURRENT_CRAWLS ?? '4');
 let activeCrawls = 0;
 
-app.all('*', async (req, res) => {
+// Express 5: app.all('*') is no longer valid path syntax; a trailing
+// app.use() handler matches every remaining method+path.
+app.use(async (req, res) => {
   if (!apiKeyValid(req)) {
     return res.status(401).json({ error: 'Unauthorized' });
   }
