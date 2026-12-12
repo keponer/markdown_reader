@@ -640,8 +640,14 @@ ${suffixMixins.length ? `\n${suffixMixins.join('\n\n')}\n` : ''}`;
                 return sendResponse(res, 'Favicon not available', { contentType: 'text/plain', envelope: null, code: 404 });
             }
 
-            // Extract the actual URL to crawl
-            const urlToCrawl = noSlashURL.startsWith('http') ? noSlashURL : `http://${noSlashURL}`;
+            // Extract the actual URL to crawl: from the path
+            // (/https://example.com), or — for POST / — from the JSON
+            // body's "url" field when the path carries no target.
+            const pathTarget = noSlashURL.startsWith('http') ? noSlashURL : (noSlashURL ? `http://${noSlashURL}` : '');
+            const bodyTarget = crawlerOptions.url
+                ? (crawlerOptions.url.startsWith('http') ? crawlerOptions.url : `http://${crawlerOptions.url}`)
+                : '';
+            const urlToCrawl = pathTarget || bodyTarget;
 
             // Validate URL: parse, protocol, then SSRF guard (literal
             // private/reserved addresses incl. the cloud metadata

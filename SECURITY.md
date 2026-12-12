@@ -40,13 +40,11 @@ expose carelessly:
 
 ## Known residual issues
 
-- `npm audit` currently reports a small number of advisories in
-  transitive dependencies of upstream frameworks/tooling
-  (`extract-zip` via `@puppeteer/browsers` — build/download-time only
-  and unused with system Chromium; `glob` via legacy plugin chains;
-  `zod` via `chromium-bidi`, unused on the classic CDP path we use).
-  None are reachable from the HTTP surface as deployed; Dependabot
-  will propose upgrades as upstream patches land.
+- `npm audit` currently reports **no vulnerabilities**, including
+  after forcing patched versions of transitive dependencies
+  (`overrides` in `backend/functions/package.json`) behind legacy
+  upstream plugin chains. Dependabot proposes minor/patch updates
+  weekly; majors are migrated deliberately (see git history).
 - Stateful protections (rate limit, domain circuit-breaker) are
   in-memory per process: they reset on restart and don't coordinate
   across replicas. This image runs a single process by design.
