@@ -43,7 +43,7 @@
     "glob": "^15.0.3"
   },
   "devDependencies": {
-    "@types/jsdom": "^21.1.7",
+    "@types/jsdom": "^30.0.0",
     "@types/lodash": "^4.17.20",
     "@types/node": "^24.19.5",
     "@types/turndown": "^5.0.4",
