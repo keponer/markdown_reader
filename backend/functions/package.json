@@ -19,7 +19,7 @@
     "@mozilla/readability": "^0.6.0",
     "civkit": "^0.6.5-047c0d8",
     "express": "^4.21.2",
-    "jsdom": "^26.0.0",
+    "jsdom": "^31.0.1",
     "lodash": "^4.17.21",
     "puppeteer": "^24.0.0",
     "puppeteer-extra": "^3.3.6",
