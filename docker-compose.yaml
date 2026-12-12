@@ -21,3 +21,4 @@ services:
       # - ALLOW_PRIVATE_URLS=false
       # - READER_RATE_LIMIT_PER_MINUTE=60
       # - MAX_CONCURRENT_CRAWLS=4
+      # - SCREENSHOT_TTL_DAYS=7

@@ -3,6 +3,8 @@
 require('reflect-metadata');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 
 const {
@@ -11,6 +13,7 @@ const {
     validateCrawlTarget,
     resolveScreenshotPath,
     redactUrlCredentials,
+    pruneOldScreenshots,
 } = require('../build/utils/security.js');
 
 test('blocked hostnames: loopback, private, link-local, metadata', () => {
@@ -95,6 +98,35 @@ test('screenshot path resolution rejects traversal', () => {
     assert.equal(resolveScreenshotPath(base, '../../../../etc/passwd'), null);
     assert.equal(resolveScreenshotPath(base, 'screenshot-not-a-uuid.png'), null);
     assert.equal(resolveScreenshotPath(base, 'pageshot-123e4567-e89b-42d3-a456-426614174000.jpg'), null);
+});
+
+test('pruneOldScreenshots deletes only expired generated screenshots', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'reader-shots-'));
+    try {
+        const day = 24 * 60 * 60 * 1000;
+        const now = Date.now();
+        const oldShot = 'screenshot-123e4567-e89b-42d3-a456-426614174000.png';
+        const freshShot = 'pageshot-123e4567-e89b-42d3-a456-426614174000.png';
+        const other = 'keep-me.txt';
+        for (const [name, ageDays] of [[oldShot, 10], [freshShot, 1], [other, 10]]) {
+            const p = path.join(dir, name);
+            fs.writeFileSync(p, 'x');
+            const t = new Date(now - ageDays * day);
+            fs.utimesSync(p, t, t);
+        }
+        // Disabled TTL deletes nothing.
+        assert.equal(pruneOldScreenshots(dir, 0, now), 0);
+        assert.ok(fs.existsSync(path.join(dir, oldShot)));
+        // 7-day TTL deletes the old generated screenshot only.
+        assert.equal(pruneOldScreenshots(dir, 7, now), 1);
+        assert.ok(!fs.existsSync(path.join(dir, oldShot)));
+        assert.ok(fs.existsSync(path.join(dir, freshShot)));
+        assert.ok(fs.existsSync(path.join(dir, other)));
+        // Missing directory is a no-op, not an error.
+        assert.equal(pruneOldScreenshots(path.join(dir, 'nope'), 7, now), 0);
+    } finally {
+        fs.rmSync(dir, { recursive: true, force: true });
+    }
 });
 
 test('proxy credentials are redacted before logging', () => {

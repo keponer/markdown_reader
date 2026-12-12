@@ -4,7 +4,7 @@ import { container } from 'tsyringe';
 import { CrawlerHost } from './cloud-functions/crawler';
 import path from 'path';
 import { timingSafeEqual } from 'crypto';
-import { getLocalStorageDir } from './utils/security';
+import { getLocalStorageDir, pruneOldScreenshots } from './utils/security';
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -109,6 +109,22 @@ app.use(async (req, res) => {
     activeCrawls--;
   }
 });
+
+// Optional screenshot retention: SCREENSHOT_TTL_DAYS=N prunes generated
+// screenshots older than N days at startup and then daily. Default 0
+// (disabled) — screenshots otherwise accumulate in the storage volume.
+const screenshotTtlDays = Number(process.env.SCREENSHOT_TTL_DAYS ?? '0');
+function pruneScreenshots(): void {
+  if (!screenshotTtlDays || screenshotTtlDays <= 0) return;
+  const removed = pruneOldScreenshots(path.join(getLocalStorageDir(), 'instant-screenshots'), screenshotTtlDays);
+  if (removed > 0) {
+    console.log(`Pruned ${removed} expired screenshot(s)`);
+  }
+}
+pruneScreenshots();
+if (screenshotTtlDays > 0) {
+  setInterval(pruneScreenshots, 24 * 60 * 60 * 1000).unref?.();
+}
 
 app.listen(port, () => {
   console.log(`Server is running on port ${port}`);

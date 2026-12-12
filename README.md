@@ -1,5 +1,10 @@
 # 📚 Reader: Local Deployment Edition
 
+[![CI](https://github.com/keponer/markdown_reader/actions/workflows/ci.yml/badge.svg)](https://github.com/keponer/markdown_reader/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/keponer/markdown_reader/actions/workflows/codeql.yml/badge.svg)](https://github.com/keponer/markdown_reader/actions/workflows/codeql.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![GHCR](https://img.shields.io/badge/GHCR-keponer%2Fmarkdown_reader-2496ED?logo=docker&logoColor=white)](https://github.com/users/keponer/packages/container/package/markdown_reader)
+
 This is a locally deployed adaptation of [Jina AI's Reader](https://github.com/jina-ai/reader) (via [hargup/reader](https://github.com/hargup/reader) and [intergalacticalvariable/reader](https://github.com/intergalacticalvariable/reader)), hardened for self-hosting. See [NOTICE](./NOTICE) for attribution.
 
 ## 🎯 What it does
@@ -106,6 +111,7 @@ All configuration is via environment variables (see [`backend/functions/.env.exa
 | `READER_RATE_LIMIT_PER_MINUTE` | `60` | Per-IP crawl rate limit (`0` disables) |
 | `MAX_CONCURRENT_CRAWLS` | `4` | Max simultaneous crawls (`0` disables) |
 | `LOCAL_STORAGE_DIR` | `/app/local-storage` | Screenshot storage dir (Docker default; override for local Node runs) |
+| `SCREENSHOT_TTL_DAYS` | `0` (disabled) | Delete screenshots older than N days (checked at startup + daily) |
 
 ## 🛠️ Local development (without Docker)
 

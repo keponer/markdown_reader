@@ -1,6 +1,9 @@
 import { isIP } from 'net';
 import { lookup } from 'dns/promises';
+import * as fs from 'fs';
 import * as path from 'path';
+
+const SCREENSHOT_FILENAME_RE = /^(screenshot|pageshot)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/i;
 
 /**
  * SSRF guards for a service whose whole job is fetching arbitrary URLs.
@@ -187,7 +190,7 @@ export async function validateCrawlTarget(url: URL): Promise<string | null> {
  */
 export function resolveScreenshotPath(baseDir: string, requested: string): string | null {
     const fileName = path.basename(requested);
-    if (!/^(screenshot|pageshot)-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.png$/i.test(fileName)) {
+    if (!SCREENSHOT_FILENAME_RE.test(fileName)) {
         return null;
     }
     const resolvedBase = path.resolve(baseDir);
@@ -196,6 +199,42 @@ export function resolveScreenshotPath(baseDir: string, requested: string): strin
         return null;
     }
     return resolved;
+}
+
+/**
+ * Delete generated screenshots older than `ttlDays` from `dir`.
+ * Only files matching our generated names are touched. Returns the
+ * number removed. A ttlDays <= 0 disables pruning (returns 0) — the
+ * default, preserving screenshots until the operator opts in.
+ */
+export function pruneOldScreenshots(dir: string, ttlDays: number, now: number = Date.now()): number {
+    if (!ttlDays || ttlDays <= 0) {
+        return 0;
+    }
+    let entries: string[];
+    try {
+        entries = fs.readdirSync(dir);
+    } catch {
+        return 0;
+    }
+    const cutoff = now - ttlDays * 24 * 60 * 60 * 1000;
+    let removed = 0;
+    for (const entry of entries) {
+        if (!SCREENSHOT_FILENAME_RE.test(entry)) {
+            continue;
+        }
+        const fullPath = path.join(dir, entry);
+        try {
+            const stat = fs.statSync(fullPath);
+            if (stat.isFile() && stat.mtimeMs < cutoff) {
+                fs.unlinkSync(fullPath);
+                removed++;
+            }
+        } catch {
+            // Raced with another process or unreadable file — skip it.
+        }
+    }
+    return removed;
 }
 
 /** Mask credentials in a URL (e.g. a proxy URL) before logging it. */
