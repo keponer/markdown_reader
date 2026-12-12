@@ -1,0 +1,20 @@
+Reader: Local Deployment Edition
+Copyright 2020-2024 Jina AI Limited (original work)
+
+This product includes software developed by Jina AI Limited
+(https://github.com/jina-ai/reader), adapted by Harsh Gupta
+(https://github.com/hargup/reader) and intergalacticalvariable
+(https://github.com/intergalacticalvariable/reader) for local
+Docker deployment, and modified by Alejandro Roig Garcia
+(https://github.com/keponer/markdown_reader) for self-hosting.
+
+Modifications in this fork include: SSRF blocked-host validation
+(literal private/reserved IPs + DNS resolution) and screenshot
+path-traversal fixes, optional API-key authentication, per-IP rate
+limiting and a concurrency cap, removal of unused Firebase/cloud
+dependencies and dead code, dependency upgrades, a hardened
+non-root multi-stage Docker image, and CI/release automation.
+Files changed for these purposes are the ones touched by the
+initial public commit of this repository.
+
+Licensed under the Apache License, Version 2.0. See LICENSE.

@@ -1,0 +1,23 @@
+services:
+  reader:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Loopback-only by default: this service fetches arbitrary URLs, so
+    # it must not be reachable from your LAN/internet unless you have set
+    # READER_API_KEY (below) and put it behind a reverse proxy. See
+    # SECURITY.md before changing this to "3000:3000".
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - ./screenshots:/app/local-storage
+    environment:
+      - PORT=3000
+      - PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+      - PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium
+      # Optional (uncomment to set):
+      # - READER_API_KEY=change-me
+      # - PUBLIC_BASE_URL=http://localhost:3000
+      # - ALLOW_PRIVATE_URLS=false
+      # - READER_RATE_LIMIT_PER_MINUTE=60
+      # - MAX_CONCURRENT_CRAWLS=4

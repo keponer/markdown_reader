@@ -1,0 +1,23 @@
+.git
+.github
+.vscode
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yaml
+
+**/node_modules
+**/build
+
+# Secrets must never enter the build context / image layers.
+.env
+**/.env
+**/.env.*
+!**/.env.example
+
+*.log
+.DS_Store
+
+# Runtime data (bind-mounted at runtime via docker-compose)
+screenshots
+local-storage

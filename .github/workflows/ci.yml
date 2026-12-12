@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend/functions
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/functions/package-lock.json
+
+      # Puppeteer's bundled Chromium is not needed for the unit tests,
+      # and Docker uses the system Chromium instead.
+      - name: Install dependencies
+        run: npm ci
+        env:
+          PUPPETEER_SKIP_CHROMIUM_DOWNLOAD: "true"
+
+      - name: Build and test
+        run: npm test
+
+      # Residual advisories in unmaintained transitive tooling deps are
+      # documented in SECURITY.md; surface the report without failing
+      # the build on them yet.
+      - name: Dependency audit (report)
+        run: npm audit
+        continue-on-error: true
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: reader:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: |
+          docker run -d --name reader -p 127.0.0.1:3100:3000 reader:ci
+          trap 'docker rm -f reader || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3100/healthz >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:3100/healthz
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/http://169.254.169.254/latest/meta-data/)
+          test "$code" = "403" || { echo "SSRF guard failed: got $code, want 403"; exit 1; }
+          code=$(curl -s --path-as-is -o /dev/null -w '%{http_code}' http://127.0.0.1:3100/instant-screenshots/../../../etc/passwd)
+          test "$code" = "404" || { echo "traversal guard failed: got $code, want 404"; exit 1; }
+          echo "smoke test passed"

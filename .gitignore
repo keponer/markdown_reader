@@ -1,0 +1,21 @@
+node_modules/
+build/
+coverage/
+
+.DS_Store
+*.log
+
+# Secrets — copy .env.example instead of committing real values
+.env
+.env.*
+!.env.example
+
+# Runtime output: screenshots taken by the service
+screenshots/*
+!screenshots/.gitkeep
+local-storage/
+
+# Editor / tooling leftovers
+.vscode/
+.aider*
+.firebase-emu/
