@@ -405,7 +405,6 @@ export class PuppeteerControl extends AsyncService {
 
             const dt = Math.ceil((Date.now() - t0) / 1000);
             const rps = reqCounter / dt;
-            // console.log(`rps: ${rps}`);
 
             if (reqCounter > 1000) {
                 if (rps > 60 || reqCounter > 2000) {
@@ -525,7 +524,7 @@ document.addEventListener('load', handlePageLoad);
             await page.useProxy(options.proxyUrl);
         }
 
-        if (options?.cookies) {
+        if (options?.cookies?.length) {
             // Cookie values are credentials — log only how many were set.
             this.logger.info(`Page ${sn}: Attempting to set ${options.cookies.length} cookie(s)`);
             try {
@@ -666,7 +665,6 @@ document.addEventListener('load', handlePageLoad);
             });
 
             if (options?.waitForSelector) {
-                console.log('Waiting for selector', options.waitForSelector);
                 const t0 = Date.now();
                 waitForPromise = nextSnapshotDeferred.promise.then(() => {
                     const t1 = Date.now();

@@ -19,7 +19,6 @@ import { DomainBlockade } from '../db/domain-blockade';
 import { JSDomControl } from '../services/jsdom';
 import { getLocalStorageDir, redactUrlCredentials, resolveScreenshotPath, validateCrawlTarget } from '../utils/security';
 
-console.log('Initializing CrawlerHost');
 
 const md5Hasher = new HashManager('md5', 'hex');
 
@@ -76,7 +75,6 @@ export interface FormattedPage {
 
 const indexProto = {
     toString: function (): string {
-        console.log('Converting index to string');
         return _(this)
             .toPairs()
             .map(([k, v]) => k ? `[${_.upperFirst(_.lowerCase(k))}] ${v}` : '')
@@ -105,29 +103,18 @@ export class CrawlerHost extends RPCHost {
         protected threadLocal: AsyncContext,
     ) {
         super(...arguments);
-        console.log('CrawlerHost constructor called');
-        console.log('Initializing CrawlerHost with dependencies:', {
-            puppeteerControl: !!puppeteerControl,
-            jsdomControl: !!jsdomControl,
-            localStorage: !!localStorage,
-            threadLocal: !!threadLocal
-        });
 
         puppeteerControl.on('crawled', async (snapshot: PageSnapshot, options: ScrappingOptions & { url: URL; }) => {
-            console.log('Crawled event received', { url: options.url.toString() });
             if (!snapshot.title?.trim() && !snapshot.pdfs?.length) {
-                console.log('Skipping snapshot due to empty title and no PDFs');
                 return;
             }
             if (options.cookies?.length) {
-                console.log('Skipping caching due to cookies');
                 // Potential privacy issue, dont cache if cookies are used
                 return;
             }
         });
 
         puppeteerControl.on('abuse', async (abuseEvent: { url: URL; reason: string, sn: number; }) => {
-            console.log('Abuse event received', abuseEvent);
             this.logger.warn(`Abuse detected on ${abuseEvent.url}, blocking ${abuseEvent.url.hostname}`, { reason: abuseEvent.reason, sn: abuseEvent.sn });
 
             await DomainBlockade.save(DomainBlockade.from({
@@ -145,16 +132,12 @@ export class CrawlerHost extends RPCHost {
     }
 
     override async init() {
-        console.log('Initializing CrawlerHost');
         await this.dependencyReady();
 
         this.emit('ready');
-        console.log('CrawlerHost ready');
-        console.log('CrawlerHost initialization complete');
     }
 
     getIndex() {
-        console.log('Getting index');
         const indexObject: Record<string, string | number | undefined> = Object.create(indexProto);
 
         Object.assign(indexObject, {
@@ -164,7 +147,6 @@ export class CrawlerHost extends RPCHost {
             sourceCode: 'https://github.com/keponer/markdown_reader',
         });
 
-        console.log('Index object created:', indexObject);
         return indexObject;
     }
 
@@ -173,13 +155,11 @@ export class CrawlerHost extends RPCHost {
         url?: string | URL;
         imgDataUrlToObjectUrl?: boolean;
     }) {
-        console.log('Getting Turndown service', options);
         const turnDownService = new TurndownService({
             codeBlockStyle: 'fenced',
             preformattedCode: true,
         } as any);
         if (!options?.noRules) {
-            console.log('Adding Turndown rules');
             turnDownService.addRule('remove-irrelevant', {
                 filter: ['meta', 'style', 'script', 'noscript', 'link', 'textarea', 'select'],
                 replacement: () => ''
@@ -195,7 +175,6 @@ export class CrawlerHost extends RPCHost {
         }
 
         if (options?.imgDataUrlToObjectUrl) {
-            console.log('Adding data-url-to-pseudo-object-url rule');
             turnDownService.addRule('data-url-to-pseudo-object-url', {
                 filter: (node) => Boolean(node.tagName === 'IMG' && node.getAttribute('src')?.startsWith('data:')),
                 replacement: (_content, node: any) => {
@@ -278,16 +257,13 @@ export class CrawlerHost extends RPCHost {
             }
         });
 
-        console.log('Turndown service configured');
         return turnDownService;
     }
 
     getGeneralSnapshotMixins(snapshot: PageSnapshot) {
-        console.log('Getting general snapshot mixins');
         let inferred;
         const mixin: any = {};
         if (this.threadLocal.get('withImagesSummary')) {
-            console.log('Generating image summary');
             inferred ??= this.jsdomControl.inferSnapshot(snapshot);
             const imageSummary = {} as { [k: string]: string; };
             const imageIdxTrack = new Map<string, number[]>();
@@ -311,13 +287,10 @@ export class CrawlerHost extends RPCHost {
                         }
                     ).fromPairs()
                     .value();
-            console.log(`Generated image summary with ${Object.keys(mixin.images).length} images`);
         }
         if (this.threadLocal.get('withLinksSummary')) {
-            console.log('Generating link summary');
             inferred ??= this.jsdomControl.inferSnapshot(snapshot);
             mixin.links = _.invert(inferred.links || {});
-            console.log(`Generated link summary with ${Object.keys(mixin.links).length} links`);
         }
 
         return mixin;
@@ -327,7 +300,6 @@ export class CrawlerHost extends RPCHost {
         screenshotUrl?: string;
         pageshotUrl?: string;
     }, nominalUrl?: URL) {
-        console.log('Formatting snapshot', { mode, url: nominalUrl?.toString() });
         // Base URL for returned screenshot links: explicit PUBLIC_BASE_URL
         // wins, then the request Host header, then a loopback default.
         // (Hardcoding a developer's LAN address here was the old fallback.)
@@ -337,11 +309,9 @@ export class CrawlerHost extends RPCHost {
 
         if (mode === 'screenshot') {
             if (snapshot.screenshot && !snapshot.screenshotUrl) {
-                console.log('Saving screenshot');
                 const fileName = `screenshot-${randomUUID()}.png`;
                 const filePath = await this.saveFileLocally(fileName, snapshot.screenshot);
                 snapshot.screenshotUrl = `${screenshotBase}/instant-screenshots/${fileName}`;
-                console.log('Screenshot saved and URL generated', { screenshotUrl: snapshot.screenshotUrl });
             }
 
             return {
@@ -354,11 +324,9 @@ export class CrawlerHost extends RPCHost {
         }
         if (mode === 'pageshot') {
             if (snapshot.pageshot && !snapshot.pageshotUrl) {
-                console.log('Saving pageshot');
                 const fileName = `pageshot-${randomUUID()}.png`;
                 const filePath = await this.saveFileLocally(fileName, snapshot.pageshot);
                 snapshot.pageshotUrl = `${screenshotBase}/instant-screenshots/${fileName}`;
-                console.log('Pageshot saved and URL generated', { pageshotUrl: snapshot.pageshotUrl });
             }
 
             return {
@@ -371,7 +339,6 @@ export class CrawlerHost extends RPCHost {
             } as FormattedPage;
         }
         if (mode === 'html') {
-            console.log('Formatting as HTML');
             return {
                 ...this.getGeneralSnapshotMixins(snapshot),
                 html: snapshot.html,
@@ -384,7 +351,6 @@ export class CrawlerHost extends RPCHost {
         let pdfMode = false;
 
         if (mode === 'text') {
-            console.log('Formatting as text');
             return {
                 ...this.getGeneralSnapshotMixins(snapshot),
                 text: snapshot.text,
@@ -400,7 +366,6 @@ export class CrawlerHost extends RPCHost {
         const imageIdxTrack = new Map<string, number[]>();
         do {
             if (pdfMode) {
-                console.log('PDF mode detected');
                 contentText = snapshot.parsed?.content || snapshot.text;
                 break;
             }
@@ -409,38 +374,28 @@ export class CrawlerHost extends RPCHost {
                 snapshot.maxElemDepth! > 256 ||
                 snapshot.elemCount! > 70_000
             ) {
-                console.log('Degrading to text to protect the server');
                 this.logger.warn('Degrading to text to protect the server', { url: snapshot.href });
                 contentText = snapshot.text;
                 break;
             }
 
-            console.log('Processing HTML content');
             const jsDomElementOfHTML = this.jsdomControl.snippetToElement(snapshot.html, snapshot.href);
             let toBeTurnedToMd = jsDomElementOfHTML;
             let turnDownService = this.getTurndown({ url: snapshot.rebase || nominalUrl, imgDataUrlToObjectUrl });
             if (mode !== 'markdown' && snapshot.parsed?.content) {
-                console.log('Processing parsed content for non-markdown mode');
                 const jsDomElementOfParsed = this.jsdomControl.snippetToElement(snapshot.parsed.content, snapshot.href);
-                console.log('Created jsDomElementOfParsed');
                 const par1 = this.jsdomControl.runTurndown(turnDownService, jsDomElementOfHTML);
-                console.log('Generated par1 from jsDomElementOfHTML');
                 const par2 = snapshot.parsed.content ? this.jsdomControl.runTurndown(turnDownService, jsDomElementOfParsed) : '';
-                console.log('Generated par2 from jsDomElementOfParsed');
 
                 // If Readability did its job
                 if (par2.length >= 0.3 * par1.length) {
-                    console.log('Readability seems to have done its job, adjusting turnDownService');
                     turnDownService = this.getTurndown({ noRules: true, url: snapshot.rebase || nominalUrl, imgDataUrlToObjectUrl });
                     if (snapshot.parsed.content) {
-                        console.log('Using parsed content for toBeTurnedToMd');
                         toBeTurnedToMd = jsDomElementOfParsed;
                     }
                 } else {
-                    console.log('Readability output not sufficient, using original HTML');
                 }
             } else {
-                console.log('Skipping parsed content processing');
             }
 
             for (const plugin of this.turnDownPlugins) {
@@ -636,7 +591,6 @@ ${suffixMixins.length ? `\n${suffixMixins.join('\n\n')}\n` : ''}`;
 
             // Handle favicon.ico request
             if (noSlashURL === 'favicon.ico') {
-                console.log('Favicon request detected');
                 return sendResponse(res, 'Favicon not available', { contentType: 'text/plain', envelope: null, code: 404 });
             }
 
@@ -667,7 +621,6 @@ ${suffixMixins.length ? `\n${suffixMixins.join('\n\n')}\n` : ''}`;
 
             // Prevent circular crawling
             this.puppeteerControl.circuitBreakerHosts.add(ctx.req.hostname.toLowerCase());
-            console.log('Added to circuit breaker hosts:', ctx.req.hostname.toLowerCase());
 
             const crawlOpts = this.configure(crawlerOptions, req, parsedUrl);
 
@@ -755,12 +708,10 @@ ${suffixMixins.length ? `\n${suffixMixins.join('\n\n')}\n` : ''}`;
 
     async *scrap(urlToCrawl: URL, crawlOpts?: ExtraScrappingOptions, crawlerOpts?: CrawlerOptions) {
         this.logger.info(`Starting scrap for URL: ${urlToCrawl.toString()}`);
-        console.log('Starting scrap for URL:', redactUrlCredentials(urlToCrawl.toString()));
         // crawlOpts/crawlerOpts are intentionally not logged: they can
         // contain proxy credentials, cookies, and caller-supplied HTML.
 
         if (crawlerOpts?.html) {
-            console.log('Using provided HTML');
             const fakeSnapshot = {
                 href: urlToCrawl.toString(),
                 html: crawlerOpts.html,
@@ -774,16 +725,13 @@ ${suffixMixins.length ? `\n${suffixMixins.join('\n\n')}\n` : ''}`;
         }
 
         if (crawlOpts?.targetSelector || crawlOpts?.removeSelector || crawlOpts?.withIframe) {
-            console.log('Using custom selectors or iframe');
             for await (const x of this.puppeteerControl.scrap(urlToCrawl, crawlOpts)) {
-                console.log('Narrowing snapshot');
                 yield this.jsdomControl.narrowSnapshot(x, crawlOpts);
             }
 
             return;
         }
 
-        console.log('Using default scraping method');
         yield* this.puppeteerControl.scrap(urlToCrawl, crawlOpts);
     }
 
@@ -907,16 +855,12 @@ ${suffixMixins.length ? `\n${suffixMixins.join('\n\n')}\n` : ''}`;
 
     async saveFileLocally(fileName: string, content: Buffer): Promise<string> {
         const localDir = path.join(getLocalStorageDir(), 'instant-screenshots');
-        console.log(`Attempting to save file in directory: ${localDir}`);
         try {
             if (!fs.existsSync(localDir)) {
-                console.log(`Directory ${localDir} does not exist. Creating it.`);
                 fs.mkdirSync(localDir, { recursive: true });
             }
             const filePath = path.join(localDir, fileName);
-            console.log(`Writing file to: ${filePath}`);
             await fs.promises.writeFile(filePath, content);
-            console.log(`File successfully written to: ${filePath}`);
             return filePath;
         } catch (error) {
             console.error(`Error saving file locally: ${error}`);

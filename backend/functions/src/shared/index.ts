@@ -102,7 +102,6 @@ export {
 
 export const loadModulesDynamically = (path: string) => {
     // Simplified implementation
-    console.log(`Loading modules from ${path}`);
 };
 
 export const registry = {
