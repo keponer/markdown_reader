@@ -1,19 +1,41 @@
 version: 2
 updates:
+  # Minor/patch updates only, grouped into a single PR per ecosystem.
+  # Major bumps (express 4->5, puppeteer, ...) need deliberate, tested
+  # migrations — Dependabot ignoring semver-major prevents PR floods
+  # like the 9 opened at first scan; open those manually when ready.
   - package-ecosystem: npm
     directory: /backend/functions
     schedule:
       interval: weekly
-    open-pull-requests-limit: 5
+    open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
 
   - package-ecosystem: docker
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
     open-pull-requests-limit: 3
+    groups:
+      actions-minor-and-patch:
+        patterns: ["*"]
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]

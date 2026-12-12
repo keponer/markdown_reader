@@ -12,7 +12,7 @@
     "build": "tsc -p .",
     "build:watch": "tsc --watch -p .",
     "build:clean": "rm -rf ./build",
-    "test": "npm run build && node --test test/",
+    "test": "npm run build && node --test test/*.test.js",
     "start": "node build/server.js"
   },
   "dependencies": {
