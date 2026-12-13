@@ -28,6 +28,21 @@ app.get('/healthz', (_req, res) => {
   res.status(200).type('text/plain').send('ok');
 });
 
+// Root info endpoint (no crawl target): usage summary as text or JSON.
+// Deliberately unauthenticated like /healthz — it reveals no data
+// beyond how to call the service.
+app.get('/', (req, res) => {
+  const info = crawlerHost.getIndex() as any;
+  // Default to the human-readable text form; JSON only when the
+  // client explicitly asks for it (Accept: */* would match json
+  // first under req.accepts negotiation).
+  if ((req.get('accept') || '').includes('application/json')) {
+    res.status(200).json({ ...info });
+  } else {
+    res.status(200).type('text/plain').send(info.toString());
+  }
+});
+
 // Serve static files from the local-storage directory. Filenames are
 // unguessable UUIDs; the crawl handler re-validates names if a request
 // falls through to it (see resolveScreenshotPath).
