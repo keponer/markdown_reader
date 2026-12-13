@@ -12,6 +12,14 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # civkit prerelease bumps break the build (e.g. maxConcurrency
+      # moved out of the root exports in 0.6.5-326469b, PR #13). Bump
+      # deliberately, one at a time, with a compat pass.
+      - dependency-name: civkit
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch", "version-update:semver-prerelease"]
+      # Keep @types/node aligned with the Node 24 LTS runtime.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
     groups:
       minor-and-patch:
         patterns: ["*"]
