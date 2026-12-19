@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # ---- Builder -------------------------------------------------------------
-FROM node:24-bookworm-slim AS builder
+FROM node:25-bookworm-slim AS builder
 
 # Build tools are only needed here (native npm modules), not at runtime.
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -25,7 +25,7 @@ COPY backend/functions ./
 RUN npm run build && npm prune --omit=dev
 
 # ---- Runtime -------------------------------------------------------------
-FROM node:24-bookworm-slim
+FROM node:25-bookworm-slim
 
 # Chromium (system browser for Puppeteer) + its runtime libraries.
 # Deliberately NOT installed here: python3, build-essential, libmagic-dev
